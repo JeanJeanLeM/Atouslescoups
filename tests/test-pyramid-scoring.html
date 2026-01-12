@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEST - Vraie Pyramide avec Scoring Correct</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        
+        .path-visualization {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .correct-prediction {
+            background-color: #10b981 !important;
+            color: white !important;
+        }
+        
+        .incorrect-prediction {
+            background-color: #ef4444 !important;
+            color: white !important;
+        }
+        
+        .shared-question {
+            border: 3px solid #f59e0b;
+            background: linear-gradient(45deg, #fbbf24, #f59e0b);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-400 to-purple-500 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2">🌳 Test Vraie Pyramide</h1>
+            <p class="text-white/80">Structure avec questions dépendantes et scoring intelligent</p>
+        </div>
+
+        <!-- Explication -->
+        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 mb-6 text-white">
+            <h2 class="text-xl font-bold mb-4">📝 Comment ça marche</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="font-bold mb-2">🌳 Structure Pyramide</h3>
+                    <pre class="text-sm bg-black/20 p-3 rounded">Q1 → A ou B
+  ├─ Q1A → A ou B
+  │   ├─ Q1AA
+  │   └─ Q1AB ←→ Q1BA (partagée)
+  └─ Q1B → A ou B
+      └─ Q1BB</pre>
+                </div>
+                <div>
+                    <h3 class="font-bold mb-2">🎯 Scoring Intelligent</h3>
+                    <ul class="text-sm space-y-1">
+                        <li>• Niveau 2 correct ⟹ Niveau 1 doit être correct</li>
+                        <li>• Niveau 3 correct ⟹ Niveaux 1 ET 2 doivent être corrects</li>
+                        <li>• ⚡ Exception : question partagée A→B ↔ B→A</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone de test -->
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- Contrôles -->
+            <div class="bg-white rounded-2xl p-6 mb-6">
+                <div class="flex flex-wrap gap-4 justify-center">
+                    <button onclick="testScenario('same_path')" 
+                            class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg">
+                        ✅ Test Même Chemin
+                    </button>
+                    <button onclick="testScenario('different_level1')" 
+                            class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg">
+                        ❌ Test Niveau 1 Différent
+                    </button>
+                    <button onclick="testScenario('shared_question')" 
+                            class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-lg">
+                        ⚡ Test Question Partagée
+                    </button>
+                    <button onclick="resetTest()" 
+                            class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg">
+                        🔄 Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Visualisation -->
+            <div id="test-results" class="space-y-6">
+                <!-- Sera rempli dynamiquement -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Données de test avec la vraie structure pyramide
+        const pyramidData = {
+            id: "test_pyramid",
+            theme: "Sortie ski",
+            questions: {
+                level1: {
+                    text: "Sophie part au ski :",
+                    optionA: { text: "Fait la fête la veille", emoji: "🍻" },
+                    optionB: { text: "Se couche tôt pour être en forme", emoji: "😴" }
+                },
+                level2: {
+                    q1a: {
+                        text: "Après avoir fait la fête, Sophie sur les pistes :",
+                        optionA: { text: "Skie prudemment malgré la fatigue", emoji: "🐌" },
+                        optionB: { text: "Force pour rattraper le temps perdu", emoji: "🚀" }
+                    },
+                    q1b: {
+                        text: "Bien reposée, Sophie sur les pistes :",
+                        optionA: { text: "Skie tranquillement pour profiter", emoji: "😌" },
+                        optionB: { text: "En profite pour repousser ses limites", emoji: "🔥" }
+                    }
+                },
+                level3: {
+                    q1aa: {
+                        text: "Fatiguée et prudente, Sophie voit un panneau 'Piste fermée' :",
+                        optionA: { text: "Respecte l'interdiction", emoji: "⛔" },
+                        optionB: { text: "Y jette un œil rapidement", emoji: "👀" }
+                    },
+                    q1ab_q1ba: {
+                        text: "Sophie tombe sur les pistes :",
+                        optionA: { text: "Se relève immédiatement, fière", emoji: "💪" },
+                        optionB: { text: "Reste au sol quelques secondes", emoji: "🤕" }
+                    },
+                    q1bb: {
+                        text: "En forme et ambitieuse, Sophie en fin de journée :",
+                        optionA: { text: "Fait une dernière descente difficile", emoji: "⛷️" },
+                        optionB: { text: "Rentre se reposer pour demain", emoji: "🏠" }
+                    }
+                }
+            }
+        };
+
+        // Logique de navigation dans la pyramide
+        function getQuestionForLevel(level, previousAnswers) {
+            switch (level) {
+                case 1:
+                    return {
+                        questionId: 'q1',
+                        question: pyramidData.questions.level1,
+                        path: 'START'
+                    };
+                    
+                case 2:
+                    if (!previousAnswers.level1) return null;
+                    const level2Key = previousAnswers.level1 === 'A' ? 'q1a' : 'q1b';
+                    return {
+                        questionId: level2Key,
+                        question: pyramidData.questions.level2[level2Key],
+                        path: `${previousAnswers.level1}`
+                    };
+                    
+                case 3:
+                    if (!previousAnswers.level1 || !previousAnswers.level2) return null;
+                    
+                    let level3Key, path;
+                    
+                    if (previousAnswers.level1 === 'A' && previousAnswers.level2 === 'A') {
+                        level3Key = 'q1aa';
+                        path = 'A→A';
+                    } else if (previousAnswers.level1 === 'A' && previousAnswers.level2 === 'B') {
+                        level3Key = 'q1ab_q1ba';
+                        path = 'A→B (partagée)';
+                    } else if (previousAnswers.level1 === 'B' && previousAnswers.level2 === 'A') {
+                        level3Key = 'q1ab_q1ba';
+                        path = 'B→A (partagée)';
+                    } else {
+                        level3Key = 'q1bb';
+                        path = 'B→B';
+                    }
+                    
+                    return {
+                        questionId: level3Key,
+                        question: pyramidData.questions.level3[level3Key],
+                        path: path
+                    };
+                    
+                default:
+                    return null;
+            }
+        }
+
+        // Logique de scoring corrigée
+        function validatePredictions(predictions, actualAnswers) {
+            const details = {
+                level1: false,
+                level2: false,
+                level3: false
+            };
+            
+            // Niveau 1 : Simple comparaison
+            details.level1 = predictions.level1 === actualAnswers.level1;
+            
+            // Niveau 2 : Ne peut être correct que si niveau 1 est correct
+            if (details.level1) {
+                details.level2 = predictions.level2 === actualAnswers.level2;
+            }
+            
+            // Niveau 3 : Ne peut être correct que si niveaux 1 ET 2 sont corrects
+            if (details.level1 && details.level2) {
+                details.level3 = predictions.level3 === actualAnswers.level3;
+            } else {
+                // Exception : pour la question partagée q1ab_q1ba
+                const actualPath = `${actualAnswers.level1}→${actualAnswers.level2}`;
+                const predictedPath = `${predictions.level1}→${predictions.level2}`;
+                
+                const sharedPaths = ['A→B', 'B→A'];
+                if (sharedPaths.includes(actualPath) && sharedPaths.includes(predictedPath)) {
+                    details.level3 = predictions.level3 === actualAnswers.level3;
+                }
+            }
+            
+            const correctCount = Object.values(details).filter(Boolean).length;
+            return { correctCount, details };
+        }
+
+        // Scénarios de test
+        function testScenario(scenario) {
+            let playerAnswers, yourPredictions, title, description;
+            
+            switch (scenario) {
+                case 'same_path':
+                    playerAnswers = { level1: 'B', level2: 'A', level3: 'B' };
+                    yourPredictions = { level1: 'B', level2: 'A', level3: 'B' };
+                    title = "✅ Même Chemin - Score Parfait";
+                    description = "Sophie répond B→A→B, vous prédisez B→A→B";
+                    break;
+                    
+                case 'different_level1':
+                    playerAnswers = { level1: 'B', level2: 'A', level3: 'B' };
+                    yourPredictions = { level1: 'A', level2: 'A', level3: 'B' };
+                    title = "❌ Niveau 1 Différent - 1 Point Max";
+                    description = "Sophie répond B→A→B, vous prédisez A→A→B (questions différentes!)";
+                    break;
+                    
+                case 'shared_question':
+                    playerAnswers = { level1: 'A', level2: 'B', level3: 'A' };
+                    yourPredictions = { level1: 'B', level2: 'A', level3: 'A' };
+                    title = "⚡ Question Partagée - Bonus Niveau 3";
+                    description = "Sophie A→B, vous B→A (même question niveau 3!)";
+                    break;
+            }
+            
+            displayTest(playerAnswers, yourPredictions, title, description);
+        }
+
+        function displayTest(playerAnswers, yourPredictions, title, description) {
+            const validation = validatePredictions(yourPredictions, playerAnswers);
+            
+            // Construire les chemins visuels
+            const playerPath = buildPath(playerAnswers);
+            const predictedPath = buildPath(yourPredictions);
+            
+            const resultsContainer = document.getElementById('test-results');
+            resultsContainer.innerHTML = `
+                <div class="bg-white rounded-2xl p-8 shadow-xl">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">${title}</h2>
+                    <p class="text-gray-600 mb-6">${description}</p>
+                    
+                    <!-- Score -->
+                    <div class="text-center mb-6">
+                        <div class="inline-flex items-center space-x-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-xl">
+                            <span class="text-2xl font-bold">${validation.correctCount}/3</span>
+                            <span>points</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Chemins -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <h3 class="text-lg font-bold text-gray-800">🎯 Réponses de Sophie</h3>
+                            ${playerPath}
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <h3 class="text-lg font-bold text-gray-800">🔮 Vos Prédictions</h3>
+                            ${predictedPath}
+                        </div>
+                    </div>
+                    
+                    <!-- Détail des points -->
+                    <div class="mt-6 p-4 bg-gray-50 rounded-xl">
+                        <h4 class="font-bold text-gray-800 mb-3">📊 Détail du Scoring</h4>
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div class="p-3 rounded-lg ${validation.details.level1 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                <div class="font-bold">Niveau 1</div>
+                                <div class="text-sm">${validation.details.level1 ? '✓ Correct' : '✗ Incorrect'}</div>
+                            </div>
+                            <div class="p-3 rounded-lg ${validation.details.level2 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                <div class="font-bold">Niveau 2</div>
+                                <div class="text-sm">${validation.details.level2 ? '✓ Correct' : '✗ Incorrect'}</div>
+                            </div>
+                            <div class="p-3 rounded-lg ${validation.details.level3 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                <div class="font-bold">Niveau 3</div>
+                                <div class="text-sm">${validation.details.level3 ? '✓ Correct' : '✗ Incorrect'}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildPath(answers) {
+            let html = '';
+            
+            // Niveau 1
+            const q1 = getQuestionForLevel(1, {});
+            const isSharedQ3 = checkIfSharedQuestion(answers);
+            
+            html += `
+                <div class="border rounded-lg p-4 mb-3 bg-blue-50">
+                    <div class="font-medium text-blue-800 mb-2">Niveau 1 - ${q1.path}</div>
+                    <div class="text-sm text-gray-700 mb-2">${q1.question.text}</div>
+                    <div class="font-bold text-lg">
+                        ${answers.level1 === 'A' ? q1.question.optionA.emoji + ' ' + q1.question.optionA.text : q1.question.optionB.emoji + ' ' + q1.question.optionB.text}
+                    </div>
+                </div>
+            `;
+            
+            // Niveau 2
+            const q2 = getQuestionForLevel(2, answers);
+            if (q2) {
+                html += `
+                    <div class="border rounded-lg p-4 mb-3 bg-purple-50">
+                        <div class="font-medium text-purple-800 mb-2">Niveau 2 - ${q2.path}</div>
+                        <div class="text-sm text-gray-700 mb-2">${q2.question.text}</div>
+                        <div class="font-bold text-lg">
+                            ${answers.level2 === 'A' ? q2.question.optionA.emoji + ' ' + q2.question.optionA.text : q2.question.optionB.emoji + ' ' + q2.question.optionB.text}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Niveau 3
+            const q3 = getQuestionForLevel(3, answers);
+            if (q3) {
+                const isShared = q3.questionId === 'q1ab_q1ba';
+                html += `
+                    <div class="border rounded-lg p-4 ${isShared ? 'shared-question text-white' : 'bg-green-50'}">
+                        <div class="font-medium ${isShared ? 'text-yellow-100' : 'text-green-800'} mb-2">
+                            Niveau 3 - ${q3.path} ${isShared ? '⚡' : ''}
+                        </div>
+                        <div class="text-sm ${isShared ? 'text-yellow-100' : 'text-gray-700'} mb-2">${q3.question.text}</div>
+                        <div class="font-bold text-lg">
+                            ${answers.level3 === 'A' ? q3.question.optionA.emoji + ' ' + q3.question.optionA.text : q3.question.optionB.emoji + ' ' + q3.question.optionB.text}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            return html;
+        }
+
+        function checkIfSharedQuestion(answers) {
+            const path = `${answers.level1}→${answers.level2}`;
+            return ['A→B', 'B→A'].includes(path);
+        }
+
+        function resetTest() {
+            document.getElementById('test-results').innerHTML = `
+                <div class="text-center py-12">
+                    <div class="text-6xl mb-4">🌳</div>
+                    <h3 class="text-2xl font-bold text-white mb-4">Testez la Pyramide !</h3>
+                    <p class="text-white/80">Choisissez un scénario ci-dessus pour voir le scoring intelligent</p>
+                </div>
+            `;
+        }
+
+        // Instructions au chargement
+        resetTest();
+        
+        setTimeout(() => {
+            console.log(`
+🌳 TEST DE LA VRAIE PYRAMIDE
+============================
+
+Nouveautés :
+✅ Questions dépendantes selon les réponses précédentes
+✅ Scoring intelligent qui suit les chemins
+✅ Question partagée pour les chemins A→B et B→A
+✅ Personnalisation avec nom du joueur
+
+Test les 3 scénarios pour voir la différence !
+            `);
+        }, 1000);
+    </script>
+</body>
+</html>

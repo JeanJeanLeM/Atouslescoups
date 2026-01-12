@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test - Écran Rejoindre une Partie</title>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        secondary: {
+                            50: '#fdf4ff',
+                            100: '#fae8ff',
+                            200: '#f5d0fe',
+                            300: '#f0abfc',
+                            400: '#e879f9',
+                            500: '#d946ef',
+                            600: '#c026d3',
+                            700: '#a21caf',
+                            800: '#86198f',
+                            900: '#701a75',
+                        },
+                        accent: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            200: '#fed7aa',
+                            300: '#fdba74',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                            800: '#9a3412',
+                            900: '#7c2d12',
+                        },
+                        fun: {
+                            pink: '#ff6b9d',
+                            purple: '#8b5cf6',
+                            blue: '#06b6d4',
+                            green: '#10b981',
+                            yellow: '#fbbf24',
+                            orange: '#f97316',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes wiggle {
+            0% { transform: rotate(-3deg); }
+            25% { transform: rotate(3deg); }
+            50% { transform: rotate(-3deg); }
+            75% { transform: rotate(3deg); }
+            100% { transform: rotate(-3deg); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .animate-wiggle {
+            animation: wiggle 2s ease-in-out infinite;
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .animate-bounce-slow {
+            animation: bounce-slow 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="app-container" class="min-h-screen"></div>
+
+    <script type="module">
+        // Configuration de test
+        const GAME_CONFIG = {
+            name: "A Tous Les Coups",
+            minPlayers: 3,
+            maxPlayers: 8,
+            estimatedDuration: 20,
+            hasRounds: true,
+            maxRounds: 5,
+            rules: [
+                "Répondez aux dilemmes en 30 secondes",
+                "Prédisez les réponses des autres",
+                "Gagnez des points pour vos bonnes prédictions",
+                "Le joueur avec le plus de points gagne"
+            ]
+        };
+
+        const GAME_THEME = {
+            gameIcon: "🎯",
+            roundIcon: "🔄"
+        };
+
+        // Mock du joueur pour la démonstration
+        const mockPlayer = {
+            id: "test-player",
+            name: "Joueur Test",
+            isHost: false,
+            isReady: false,
+            isConnected: true,
+            totalScore: 0,
+            roundScores: []
+        };
+
+        // Fonction de validation des codes (mock)
+        function validateGameCode(code) {
+            if (!code || typeof code !== 'string') {
+                return false;
+            }
+            const cleanCode = code.trim().toUpperCase();
+            return /^[A-Z]{6}$/.test(cleanCode);
+        }
+
+        // Classe JoinGameScreen simplifiée pour la demo
+        class JoinGameScreen {
+            constructor(container, currentPlayer, onJoinSuccess, onBackToMenu) {
+                this.container = container;
+                this.currentPlayer = currentPlayer;
+                this.onJoinSuccess = onJoinSuccess;
+                this.onBackToMenu = onBackToMenu;
+                
+                this.qrScanner = null;
+                this.isScanning = false;
+                this.currentMode = 'manual';
+                
+                this.loadQRLibrary().then(() => {
+                    this.render();
+                }).catch(() => {
+                    this.render();
+                });
+            }
+
+            async loadQRLibrary() {
+                if (typeof window.Html5QrcodeScanner !== 'undefined') {
+                    return;
+                }
+                // La bibliothèque est déjà chargée dans le HTML
+                return Promise.resolve();
+            }
+
+            render() {
+                this.container.innerHTML = `
+                    <div class="join-game-screen min-h-screen bg-gradient-to-br from-primary-400 via-secondary-400 to-accent-400 relative overflow-hidden">
+                        <!-- Éléments décoratifs -->
+                        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+                            <div class="absolute top-20 right-10 w-32 h-32 bg-white/10 rounded-full"></div>
+                            <div class="absolute bottom-32 left-10 w-24 h-24 bg-white/5 rounded-full"></div>
+                            <div class="absolute top-1/3 left-5 w-16 h-16 bg-white/8 rounded-full"></div>
+                        </div>
+
+                        <div class="relative z-10 min-h-screen flex flex-col px-4 py-8">
+                            
+                            <!-- Header avec retour -->
+                            <div class="flex items-center justify-between mb-6">
+                                <button 
+                                    id="back-btn" 
+                                    class="flex items-center space-x-2 text-white/90 hover:text-white transition-colors"
+                                >
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                                    </svg>
+                                    <span class="font-medium">Retour</span>
+                                </button>
+                                
+                                <div class="text-white/80 text-sm font-medium">
+                                    Salut ${this.currentPlayer.name} ! 👋
+                                </div>
+                            </div>
+
+                            <!-- Titre principal -->
+                            <div class="text-center mb-8">
+                                <div class="text-6xl mb-4 animate-wiggle">${GAME_THEME.gameIcon}</div>
+                                <h1 class="text-3xl font-black text-white mb-2 drop-shadow-lg">
+                                    Rejoindre une partie
+                                </h1>
+                                <p class="text-white/90 font-medium">
+                                    Entre le code ou scanne le QR code de ton ami
+                                </p>
+                            </div>
+
+                            <!-- Sélecteur de mode -->
+                            <div class="max-w-sm mx-auto mb-6">
+                                <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-2 flex">
+                                    <button 
+                                        id="manual-mode-btn" 
+                                        class="flex-1 py-3 px-4 rounded-xl font-bold transition-all ${this.currentMode === 'manual' ? 'bg-white text-gray-800 shadow-lg' : 'text-white/80 hover:text-white'}"
+                                    >
+                                        ⌨️ Code manuel
+                                    </button>
+                                    <button 
+                                        id="camera-mode-btn" 
+                                        class="flex-1 py-3 px-4 rounded-xl font-bold transition-all ${this.currentMode === 'camera' ? 'bg-white text-gray-800 shadow-lg' : 'text-white/80 hover:text-white'}"
+                                    >
+                                        📷 Scanner QR
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Contenu principal -->
+                            <div class="flex-1 flex flex-col justify-center">
+                                <div class="max-w-sm mx-auto w-full">
+                                    
+                                    <!-- Mode saisie manuelle -->
+                                    <div id="manual-mode" class="bg-white/95 backdrop-blur-sm rounded-3xl p-6 shadow-2xl ${this.currentMode === 'manual' ? '' : 'hidden'}">
+                                        <div class="text-center">
+                                            <div class="text-5xl mb-4 animate-pulse">🎯</div>
+                                            <h2 class="text-xl font-black text-gray-800 mb-6">Code de partie</h2>
+                                            
+                                            <!-- Saisie du code avec style amélioré -->
+                                            <div class="mb-6">
+                                                <input 
+                                                    type="text" 
+                                                    id="game-code-input" 
+                                                    class="w-full text-center text-3xl font-black uppercase tracking-[0.3em] py-4 px-2 rounded-2xl border-3 border-gray-200 focus:border-primary-500 focus:outline-none transition-all duration-300 shadow-inner bg-gray-50" 
+                                                    placeholder="ABCDEF"
+                                                    maxlength="6"
+                                                    autocomplete="off"
+                                                >
+                                                <div class="text-xs text-gray-500 mt-2 font-medium">
+                                                    Code à 6 lettres fourni par l'organisateur
+                                                </div>
+                                            </div>
+
+                                            <!-- État de validation -->
+                                            <div id="validation-feedback" class="mb-4 h-6 flex items-center justify-center">
+                                                <!-- Messages dynamiques -->
+                                            </div>
+
+                                            <button 
+                                                id="join-game-btn" 
+                                                class="w-full bg-gradient-to-r from-green-500 via-blue-500 to-purple-500 text-white font-black py-4 rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:transform-none disabled:cursor-not-allowed"
+                                                disabled
+                                            >
+                                                <span id="join-btn-text">🔍 Rejoindre la partie</span>
+                                                <span id="join-btn-loading" class="hidden">
+                                                    <svg class="animate-spin h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24">
+                                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                    </svg>
+                                                </span>
+                                            </button>
+
+                                            <!-- Exemples de codes -->
+                                            <div class="mt-4 p-3 bg-gray-100 rounded-xl">
+                                                <div class="text-xs text-gray-600 font-medium mb-2">Exemples de codes:</div>
+                                                <div class="flex justify-center space-x-4 text-sm">
+                                                    <button class="example-code font-mono bg-white px-2 py-1 rounded border hover:bg-gray-50" data-code="ABCDEF">ABC DEF</button>
+                                                    <button class="example-code font-mono bg-white px-2 py-1 rounded border hover:bg-gray-50" data-code="XYZABC">XYZ ABC</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Mode scanner QR -->
+                                    <div id="camera-mode" class="bg-white/95 backdrop-blur-sm rounded-3xl p-6 shadow-2xl ${this.currentMode === 'camera' ? '' : 'hidden'}">
+                                        <div class="text-center">
+                                            <div class="text-5xl mb-4 animate-bounce">📷</div>
+                                            <h2 class="text-xl font-black text-gray-800 mb-4">Scanner QR Code</h2>
+                                            
+                                            <!-- Zone de scan -->
+                                            <div class="mb-4">
+                                                <div id="qr-reader" class="w-full max-w-sm mx-auto rounded-xl overflow-hidden shadow-lg"></div>
+                                            </div>
+
+                                            <!-- Instructions et contrôles -->
+                                            <div id="scanner-instructions" class="space-y-3">
+                                                <div class="text-sm text-gray-600 font-medium">
+                                                    🎯 Pointe ta caméra vers le QR code
+                                                </div>
+                                                
+                                                <button 
+                                                    id="start-scan-btn" 
+                                                    class="w-full bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500 text-white font-black py-4 rounded-2xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
+                                                >
+                                                    🚀 Démarrer le scan
+                                                </button>
+
+                                                <div class="text-xs text-gray-500">
+                                                    Assure-toi d'autoriser l'accès à ta caméra
+                                                </div>
+                                            </div>
+
+                                            <!-- Zone d'état du scanner -->
+                                            <div id="scanner-status" class="hidden">
+                                                <div class="flex items-center justify-center space-x-2 text-sm text-gray-600 mb-4">
+                                                    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                                                    <span>Scanner actif - Recherche d'un QR code...</span>
+                                                </div>
+                                                
+                                                <button 
+                                                    id="stop-scan-btn" 
+                                                    class="w-full bg-gray-200 text-gray-800 font-bold py-3 rounded-xl hover:bg-gray-300 transition-colors"
+                                                >
+                                                    ⏹️ Arrêter le scan
+                                                </button>
+                                            </div>
+
+                                            <!-- Erreurs caméra -->
+                                            <div id="camera-error" class="hidden">
+                                                <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
+                                                    <div class="text-red-600 text-sm font-medium mb-2">
+                                                        📵 Impossible d'accéder à la caméra
+                                                    </div>
+                                                    <div class="text-red-500 text-xs">
+                                                        Vérifie les permissions ou utilise la saisie manuelle
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <!-- Aide et informations -->
+                            <div class="mt-8">
+                                <div class="max-w-sm mx-auto bg-white/20 backdrop-blur-sm rounded-2xl p-4">
+                                    <h3 class="text-white font-bold mb-3 text-center">💡 Besoin d'aide ?</h3>
+                                    <div class="space-y-2 text-white/90 text-sm">
+                                        <div class="flex items-start space-x-2">
+                                            <span>🎮</span>
+                                            <span>Demande le code de partie à ton ami qui organise</span>
+                                        </div>
+                                        <div class="flex items-start space-x-2">
+                                            <span>📱</span>
+                                            <span>Il peut te montrer le QR code depuis son écran</span>
+                                        </div>
+                                        <div class="flex items-start space-x-2">
+                                            <span>✨</span>
+                                            <span>Le code fait exactement 6 lettres majuscules</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                `;
+
+                this.setupEventListeners();
+            }
+
+            setupEventListeners() {
+                // Bouton retour
+                const backBtn = document.getElementById('back-btn');
+                if (backBtn) {
+                    backBtn.addEventListener('click', () => {
+                        this.cleanup();
+                        this.onBackToMenu();
+                    });
+                }
+
+                // Sélecteurs de mode
+                const manualModeBtn = document.getElementById('manual-mode-btn');
+                const cameraModeBtn = document.getElementById('camera-mode-btn');
+                
+                if (manualModeBtn && cameraModeBtn) {
+                    manualModeBtn.addEventListener('click', () => this.switchMode('manual'));
+                    cameraModeBtn.addEventListener('click', () => this.switchMode('camera'));
+                }
+
+                this.setupManualMode();
+                this.setupCameraMode();
+            }
+
+            setupManualMode() {
+                const codeInput = document.getElementById('game-code-input');
+                const joinBtn = document.getElementById('join-game-btn');
+                
+                if (!codeInput || !joinBtn) return;
+
+                // Validation en temps réel
+                codeInput.addEventListener('input', () => {
+                    let code = codeInput.value.trim().toUpperCase();
+                    
+                    // Filtrer pour ne garder que les lettres
+                    code = code.replace(/[^A-Z]/g, '');
+                    codeInput.value = code;
+                    
+                    // Validation visuelle
+                    this.updateValidationFeedback(code);
+                    
+                    // État du bouton
+                    const isValid = validateGameCode(code);
+                    joinBtn.disabled = !isValid;
+                    
+                    if (isValid) {
+                        joinBtn.classList.remove('opacity-50');
+                        codeInput.classList.remove('border-red-300');
+                        codeInput.classList.add('border-green-400');
+                    } else {
+                        joinBtn.classList.add('opacity-50');
+                        codeInput.classList.remove('border-green-400');
+                        if (code.length > 0) {
+                            codeInput.classList.add('border-red-300');
+                        } else {
+                            codeInput.classList.remove('border-red-300');
+                        }
+                    }
+                });
+
+                // Rejoindre la partie
+                const joinGame = () => {
+                    const code = codeInput.value.trim().toUpperCase();
+                    if (validateGameCode(code)) {
+                        this.joinGameWithCode(code);
+                    }
+                };
+
+                joinBtn.addEventListener('click', joinGame);
+                codeInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') joinGame();
+                });
+
+                // Exemples de codes
+                const exampleCodes = document.querySelectorAll('.example-code');
+                exampleCodes.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const code = btn.getAttribute('data-code') || '';
+                        codeInput.value = code;
+                        codeInput.dispatchEvent(new Event('input'));
+                        codeInput.focus();
+                    });
+                });
+            }
+
+            setupCameraMode() {
+                const startScanBtn = document.getElementById('start-scan-btn');
+                const stopScanBtn = document.getElementById('stop-scan-btn');
+                
+                if (startScanBtn) {
+                    startScanBtn.addEventListener('click', () => this.startQRScan());
+                }
+                
+                if (stopScanBtn) {
+                    stopScanBtn.addEventListener('click', () => this.stopQRScan());
+                }
+            }
+
+            switchMode(mode) {
+                this.currentMode = mode;
+                
+                if (mode !== 'camera' && this.isScanning) {
+                    this.stopQRScan();
+                }
+                
+                const manualDiv = document.getElementById('manual-mode');
+                const cameraDiv = document.getElementById('camera-mode');
+                const manualBtn = document.getElementById('manual-mode-btn');
+                const cameraBtn = document.getElementById('camera-mode-btn');
+                
+                if (mode === 'manual') {
+                    manualDiv?.classList.remove('hidden');
+                    cameraDiv?.classList.add('hidden');
+                    manualBtn?.classList.add('bg-white', 'text-gray-800', 'shadow-lg');
+                    manualBtn?.classList.remove('text-white/80');
+                    cameraBtn?.classList.remove('bg-white', 'text-gray-800', 'shadow-lg');
+                    cameraBtn?.classList.add('text-white/80');
+                    
+                    const input = document.getElementById('game-code-input');
+                    input?.focus();
+                } else {
+                    manualDiv?.classList.add('hidden');
+                    cameraDiv?.classList.remove('hidden');
+                    cameraBtn?.classList.add('bg-white', 'text-gray-800', 'shadow-lg');
+                    cameraBtn?.classList.remove('text-white/80');
+                    manualBtn?.classList.remove('bg-white', 'text-gray-800', 'shadow-lg');
+                    manualBtn?.classList.add('text-white/80');
+                }
+            }
+
+            updateValidationFeedback(code) {
+                const feedback = document.getElementById('validation-feedback');
+                if (!feedback) return;
+                
+                if (code.length === 0) {
+                    feedback.innerHTML = '';
+                } else if (code.length < 6) {
+                    feedback.innerHTML = `
+                        <div class="text-orange-600 text-sm flex items-center space-x-1">
+                            <span>⏳</span>
+                            <span>${code.length}/6 caractères</span>
+                        </div>
+                    `;
+                } else if (validateGameCode(code)) {
+                    feedback.innerHTML = `
+                        <div class="text-green-600 text-sm flex items-center space-x-1">
+                            <span>✅</span>
+                            <span>Code valide !</span>
+                        </div>
+                    `;
+                } else {
+                    feedback.innerHTML = `
+                        <div class="text-red-600 text-sm flex items-center space-x-1">
+                            <span>❌</span>
+                            <span>Format incorrect</span>
+                        </div>
+                    `;
+                }
+            }
+
+            async startQRScan() {
+                if (typeof window.Html5QrcodeScanner === 'undefined') {
+                    this.showCameraError('Bibliothèque QR non disponible');
+                    return;
+                }
+
+                const readerElement = document.getElementById('qr-reader');
+                const instructionsElement = document.getElementById('scanner-instructions');
+                const statusElement = document.getElementById('scanner-status');
+                
+                if (!readerElement) return;
+
+                try {
+                    instructionsElement?.classList.add('hidden');
+                    statusElement?.classList.remove('hidden');
+                    
+                    const config = {
+                        fps: 10,
+                        qrbox: { width: 250, height: 250 },
+                        aspectRatio: 1.0,
+                        disableFlip: false
+                    };
+
+                    this.qrScanner = new window.Html5QrcodeScanner("qr-reader", config, false);
+
+                    const onScanSuccess = (decodedText) => {
+                        console.log('QR Code détecté:', decodedText);
+                        this.handleQRCodeDetected(decodedText);
+                    };
+
+                    const onScanFailure = (error) => {
+                        // Ne pas logger les erreurs normales
+                    };
+
+                    this.qrScanner.render(onScanSuccess, onScanFailure);
+                    this.isScanning = true;
+
+                } catch (error) {
+                    console.error('Erreur scanner:', error);
+                    this.showCameraError('Impossible d\'accéder à la caméra');
+                }
+            }
+
+            stopQRScan() {
+                if (this.qrScanner && this.isScanning) {
+                    try {
+                        this.qrScanner.clear();
+                    } catch (error) {
+                        console.warn('Erreur arrêt scanner:', error);
+                    }
+                    
+                    this.qrScanner = null;
+                    this.isScanning = false;
+                    
+                    const instructionsElement = document.getElementById('scanner-instructions');
+                    const statusElement = document.getElementById('scanner-status');
+                    const readerElement = document.getElementById('qr-reader');
+                    
+                    instructionsElement?.classList.remove('hidden');
+                    statusElement?.classList.add('hidden');
+                    
+                    if (readerElement) {
+                        readerElement.innerHTML = '';
+                    }
+                }
+            }
+
+            handleQRCodeDetected(qrCodeText) {
+                console.log('QR Code scanné:', qrCodeText);
+                
+                let gameCode = this.extractGameCodeFromQR(qrCodeText);
+                
+                if (gameCode && validateGameCode(gameCode)) {
+                    this.stopQRScan();
+                    this.showQRScanSuccess(gameCode);
+                    
+                    setTimeout(() => {
+                        this.joinGameWithCode(gameCode);
+                    }, 1000);
+                } else {
+                    this.showQRScanError('QR code invalide pour rejoindre une partie');
+                }
+            }
+
+            extractGameCodeFromQR(qrText) {
+                try {
+                    const url = new URL(qrText);
+                    const joinParam = url.searchParams.get('join');
+                    if (joinParam && validateGameCode(joinParam)) {
+                        return joinParam;
+                    }
+                    
+                    const directCode = qrText.trim().toUpperCase();
+                    if (validateGameCode(directCode)) {
+                        return directCode;
+                    }
+                    
+                    return null;
+                } catch {
+                    const directCode = qrText.trim().toUpperCase();
+                    return validateGameCode(directCode) ? directCode : null;
+                }
+            }
+
+            showQRScanSuccess(gameCode) {
+                const statusElement = document.getElementById('scanner-status');
+                if (statusElement) {
+                    statusElement.innerHTML = `
+                        <div class="bg-green-50 border border-green-200 rounded-xl p-4">
+                            <div class="text-green-700 font-bold flex items-center space-x-2 mb-2">
+                                <span>✅</span>
+                                <span>QR Code détecté !</span>
+                            </div>
+                            <div class="text-green-600 text-sm">
+                                Code de partie: <span class="font-mono font-bold">${gameCode}</span>
+                            </div>
+                            <div class="text-green-500 text-xs mt-1">
+                                Connexion en cours...
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            showQRScanError(message) {
+                const statusElement = document.getElementById('scanner-status');
+                if (statusElement) {
+                    statusElement.innerHTML = `
+                        <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
+                            <div class="text-red-600 font-bold flex items-center space-x-2 mb-1">
+                                <span>❌</span>
+                                <span>Erreur de scan</span>
+                            </div>
+                            <div class="text-red-500 text-sm">${message}</div>
+                        </div>
+                        
+                        <button 
+                            onclick="this.parentElement.parentElement.querySelector('#start-scan-btn').click()"
+                            class="w-full bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500 text-white font-bold py-3 rounded-xl"
+                        >
+                            🔄 Réessayer
+                        </button>
+                    `;
+                }
+            }
+
+            showCameraError(message) {
+                const errorElement = document.getElementById('camera-error');
+                const instructionsElement = document.getElementById('scanner-instructions');
+                
+                if (errorElement) {
+                    errorElement.classList.remove('hidden');
+                    errorElement.querySelector('.text-red-500').textContent = message;
+                }
+                
+                if (instructionsElement) {
+                    instructionsElement.classList.add('hidden');
+                }
+            }
+
+            async joinGameWithCode(gameCode) {
+                const joinBtn = document.getElementById('join-game-btn');
+                const joinBtnText = document.getElementById('join-btn-text');
+                const joinBtnLoading = document.getElementById('join-btn-loading');
+                
+                if (joinBtn && joinBtnText && joinBtnLoading) {
+                    joinBtn.disabled = true;
+                    joinBtnText.classList.add('hidden');
+                    joinBtnLoading.classList.remove('hidden');
+                    
+                    try {
+                        // Simuler la vérification
+                        await new Promise(resolve => setTimeout(resolve, 1500));
+                        
+                        this.cleanup();
+                        this.onJoinSuccess(gameCode);
+                        
+                    } catch (error) {
+                        console.error('Erreur:', error);
+                        this.showJoinError('Impossible de rejoindre la partie. Vérifie le code.');
+                        
+                        joinBtn.disabled = false;
+                        joinBtnText.classList.remove('hidden');
+                        joinBtnLoading.classList.add('hidden');
+                    }
+                }
+            }
+
+            showJoinError(message) {
+                const feedback = document.getElementById('validation-feedback');
+                if (feedback) {
+                    feedback.innerHTML = `
+                        <div class="text-red-600 text-sm flex items-center space-x-1">
+                            <span>❌</span>
+                            <span>${message}</span>
+                        </div>
+                    `;
+                    
+                    setTimeout(() => {
+                        const input = document.getElementById('game-code-input');
+                        if (input) {
+                            input.dispatchEvent(new Event('input'));
+                        }
+                    }, 3000);
+                }
+            }
+
+            cleanup() {
+                if (this.isScanning) {
+                    this.stopQRScan();
+                }
+            }
+
+            destroy() {
+                this.cleanup();
+            }
+        }
+
+        // Démarrer la demo
+        const container = document.getElementById('app-container');
+        
+        const joinScreen = new JoinGameScreen(
+            container,
+            mockPlayer,
+            (gameCode) => {
+                alert(`🎉 Succès ! Tentative de rejoindre la partie avec le code: ${gameCode}`);
+                // Ici on redémarrerait normalement vers l'écran de lobby
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+            },
+            () => {
+                alert('🔙 Retour au menu principal');
+                location.reload();
+            }
+        );
+    </script>
+</body>
+</html>
+

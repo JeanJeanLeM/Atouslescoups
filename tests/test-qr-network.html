@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEST - QR Codes Réseau</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        
+        .status-localhost {
+            background: linear-gradient(45deg, #fed7aa, #fdba74);
+            border-color: #fb923c;
+            color: #c2410c;
+        }
+        
+        .status-network {
+            background: linear-gradient(45deg, #bbf7d0, #86efac);
+            border-color: #22c55e;
+            color: #15803d;
+        }
+        
+        .status-production {
+            background: linear-gradient(45deg, #bfdbfe, #93c5fd);
+            border-color: #3b82f6;
+            color: #1d4ed8;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-400 to-purple-500 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2">📱 Test QR Codes Réseau</h1>
+            <p class="text-white/80">Vérification de la configuration des URLs pour QR codes fonctionnels</p>
+        </div>
+
+        <!-- Configuration actuelle -->
+        <div class="max-w-2xl mx-auto mb-8">
+            <div id="url-status" class="p-6 rounded-2xl border-2 text-center">
+                <!-- Sera rempli dynamiquement -->
+            </div>
+        </div>
+
+        <!-- Test QR Code -->
+        <div class="max-w-md mx-auto">
+            <div class="bg-white rounded-2xl p-8 shadow-xl text-center">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">🎯 QR Code de Test</h2>
+                
+                <!-- QR Code généré -->
+                <div id="qr-container" class="mb-6">
+                    <!-- QR code sera généré ici -->
+                </div>
+                
+                <!-- URL générée -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">URL générée:</label>
+                    <div id="generated-url" class="bg-gray-100 p-3 rounded-lg text-sm font-mono break-all">
+                        <!-- URL sera affichée ici -->
+                    </div>
+                </div>
+                
+                <!-- Instructions -->
+                <div id="instructions" class="text-sm text-gray-600">
+                    <!-- Instructions dynamiques -->
+                </div>
+                
+                <!-- Bouton de test -->
+                <button onclick="generateNewTest()" 
+                        class="mt-4 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                    🔄 Nouveau Test
+                </button>
+            </div>
+        </div>
+
+        <!-- Guide rapide -->
+        <div class="max-w-3xl mx-auto mt-8">
+            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 text-white">
+                <h3 class="text-xl font-bold mb-4">🚀 Solutions Rapides</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <div class="bg-black/20 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">🌐 Réseau Local</h4>
+                        <pre class="text-xs">npm run dev:network</pre>
+                        <p class="mt-2 text-xs opacity-80">Même WiFi seulement</p>
+                    </div>
+                    <div class="bg-black/20 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">☁️ Vercel (Gratuit)</h4>
+                        <pre class="text-xs">npx vercel</pre>
+                        <p class="mt-2 text-xs opacity-80">Accessible partout</p>
+                    </div>
+                    <div class="bg-black/20 p-4 rounded-lg">
+                        <h4 class="font-bold mb-2">🔧 Tunnel Temporaire</h4>
+                        <pre class="text-xs">npx ngrok http 5173</pre>
+                        <p class="mt-2 text-xs opacity-80">Test rapide</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulation de URLConfig pour le test
+        class URLConfig {
+            static getBaseURL() {
+                // En production (domaines déployés)
+                if (this.isProduction()) {
+                    return window.location.origin;
+                }
+                
+                // Détecter si on utilise --host (réseau local)
+                if (this.isNetworkMode()) {
+                    return window.location.origin; // Déjà sur IP réseau
+                }
+                
+                // Fallback localhost
+                return window.location.origin;
+            }
+            
+            static getJoinGameURL(gameId) {
+                const baseUrl = this.getBaseURL();
+                return `${baseUrl}?join=${gameId}`;
+            }
+            
+            static isProduction() {
+                const hostname = window.location.hostname;
+                return !hostname.includes('localhost') && 
+                       !hostname.includes('127.0.0.1') && 
+                       !hostname.match(/^192\.168\./) &&
+                       !hostname.match(/^10\./) &&
+                       !hostname.match(/^172\.(1[6-9]|2[0-9]|3[01])\./);
+            }
+            
+            static isNetworkMode() {
+                const hostname = window.location.hostname;
+                return hostname.match(/^192\.168\./) || 
+                       hostname.match(/^10\./) ||
+                       hostname.match(/^172\.(1[6-9]|2[0-9]|3[01])\./) ||
+                       hostname === '0.0.0.0';
+            }
+            
+            static getStatus() {
+                const hostname = window.location.hostname;
+                const baseUrl = this.getBaseURL();
+                
+                if (this.isProduction()) {
+                    return {
+                        type: 'production',
+                        title: '🌍 Production',
+                        message: 'QR codes fonctionnels partout dans le monde',
+                        color: 'status-production',
+                        instructions: ['✅ Configuration parfaite', '📱 QR codes scannables depuis n\'importe où', '🚀 Partageable via liens sociaux']
+                    };
+                } else if (this.isNetworkMode()) {
+                    return {
+                        type: 'network',
+                        title: '🌐 Réseau Local',
+                        message: 'QR codes fonctionnels sur le même WiFi',
+                        color: 'status-network',
+                        instructions: ['✅ Accessible depuis autres appareils du réseau', '📱 Parfait pour une soirée entre amis', '⚠️ Limité au même WiFi']
+                    };
+                } else {
+                    return {
+                        type: 'localhost',
+                        title: '🏠 Localhost',
+                        message: 'QR codes non fonctionnels pour les autres',
+                        color: 'status-localhost',
+                        instructions: ['❌ Fonctionne seulement sur cet appareil', '🔧 Utilisez: npm run dev:network', '☁️ Ou déployez en ligne (gratuit)']
+                    };
+                }
+            }
+        }
+
+        // Générer un ID de partie factice
+        function generateGameId() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+
+        // Mettre à jour l'affichage du statut
+        function updateStatus() {
+            const status = URLConfig.getStatus();
+            const statusEl = document.getElementById('url-status');
+            
+            statusEl.className = `p-6 rounded-2xl border-2 text-center ${status.color}`;
+            statusEl.innerHTML = `
+                <div class="text-2xl font-bold mb-2">${status.title}</div>
+                <div class="text-lg mb-4">${status.message}</div>
+                <div class="text-sm">
+                    <div class="font-medium mb-2">Hostname actuel: ${window.location.hostname}</div>
+                    <div class="space-y-1">
+                        ${status.instructions.map(instruction => `<div>• ${instruction}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Générer un QR code de test
+        async function generateTestQR() {
+            const gameId = generateGameId();
+            const gameUrl = URLConfig.getJoinGameURL(gameId);
+            
+            try {
+                const qrDataUrl = await QRCode.toDataURL(gameUrl, {
+                    width: 200,
+                    margin: 2,
+                    color: {
+                        dark: '#1f2937',
+                        light: '#ffffff'
+                    }
+                });
+                
+                document.getElementById('qr-container').innerHTML = `
+                    <img src="${qrDataUrl}" alt="QR Code Test" class="mx-auto rounded-lg shadow-lg">
+                    <div class="mt-3 text-sm text-gray-600">Code partie: <strong>${gameId}</strong></div>
+                `;
+                
+                document.getElementById('generated-url').textContent = gameUrl;
+                
+                // Instructions selon le type
+                const status = URLConfig.getStatus();
+                let instructions = '';
+                
+                if (status.type === 'localhost') {
+                    instructions = `
+                        <div class="text-orange-700">
+                            <strong>⚠️ Ce QR code ne fonctionnera pas</strong><br>
+                            Il pointe vers localhost qui n'est accessible que sur cet appareil.
+                        </div>
+                    `;
+                } else if (status.type === 'network') {
+                    instructions = `
+                        <div class="text-green-700">
+                            <strong>✅ QR code fonctionnel sur votre réseau</strong><br>
+                            Scannez depuis un autre appareil connecté au même WiFi.
+                        </div>
+                    `;
+                } else {
+                    instructions = `
+                        <div class="text-blue-700">
+                            <strong>🌍 QR code universel</strong><br>
+                            Fonctionne depuis n'importe où dans le monde !
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('instructions').innerHTML = instructions;
+                
+            } catch (error) {
+                document.getElementById('qr-container').innerHTML = `
+                    <div class="text-red-600 p-4 border border-red-300 rounded-lg">
+                        Erreur lors de la génération du QR code: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Nouveau test
+        function generateNewTest() {
+            generateTestQR();
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStatus();
+            generateTestQR();
+            
+            // Log pour debug
+            console.log('🔍 Debug Info:');
+            console.log('Hostname:', window.location.hostname);
+            console.log('Origin:', window.location.origin);
+            console.log('Is Production:', URLConfig.isProduction());
+            console.log('Is Network Mode:', URLConfig.isNetworkMode());
+            console.log('Base URL:', URLConfig.getBaseURL());
+        });
+    </script>
+</body>
+</html>

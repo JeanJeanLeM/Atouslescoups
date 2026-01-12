@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEST - Simulateur Multijoueur</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        
+        .player-tab {
+            transition: all 0.3s ease;
+        }
+        
+        .player-tab.active {
+            background: linear-gradient(45deg, #3b82f6, #1d4ed8);
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .game-event {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .scoring-visualization {
+            background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
+            border-left: 4px solid #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-400 to-blue-500 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2">🎮 Simulateur Multijoueur</h1>
+            <p class="text-white/80">Testez votre jeu avec de faux joueurs et scénarios réalistes</p>
+        </div>
+
+        <!-- Contrôles principaux -->
+        <div class="max-w-4xl mx-auto mb-8">
+            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <button onclick="initializeGame()" 
+                            class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                        🚀 Nouvelle Partie
+                    </button>
+                    <button onclick="simulateRound()" 
+                            class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                        ⚡ Simuler Tour
+                    </button>
+                    <button onclick="addRandomPlayer()" 
+                            class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                        👤 Ajouter Joueur
+                    </button>
+                    <button onclick="validateGame()" 
+                            class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                        🔍 Vérifier État
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interface de simulation -->
+        <div class="max-w-7xl mx-auto grid grid-cols-1 xl:grid-cols-3 gap-6">
+            
+            <!-- Panneau de gauche: État du jeu -->
+            <div class="xl:col-span-2 space-y-6">
+                
+                <!-- Joueurs actifs -->
+                <div class="bg-white rounded-2xl p-6 shadow-xl">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">👥 Joueurs Actifs</h2>
+                    <div id="players-list" class="space-y-3">
+                        <!-- Sera rempli dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Tour actuel -->
+                <div class="bg-white rounded-2xl p-6 shadow-xl">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">🎯 Tour Actuel</h2>
+                    <div id="current-turn" class="text-gray-600 italic">
+                        Aucun tour en cours - Créez une partie pour commencer
+                    </div>
+                </div>
+
+                <!-- Simulation de scoring -->
+                <div class="bg-white rounded-2xl p-6 shadow-xl">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">🏆 Simulation de Scoring</h2>
+                    <div id="scoring-simulation">
+                        <!-- Sera rempli avec les calculs de score -->
+                    </div>
+                    <button onclick="runScoringTest()" 
+                            class="mt-4 bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                        🧮 Test Scoring Pyramide
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panneau de droite: Logs et contrôles -->
+            <div class="space-y-6">
+                
+                <!-- Paramètres -->
+                <div class="bg-white rounded-2xl p-6 shadow-xl">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">⚙️ Paramètres</h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-600 mb-2">Nombre de joueurs:</label>
+                            <select id="player-count" class="w-full p-2 border rounded-lg">
+                                <option value="2">2 joueurs</option>
+                                <option value="3">3 joueurs</option>
+                                <option value="4" selected>4 joueurs</option>
+                                <option value="5">5 joueurs</option>
+                                <option value="6">6 joueurs</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-600 mb-2">Durée timer (sec):</label>
+                            <input type="number" id="timer-duration" value="30" min="10" max="120" 
+                                   class="w-full p-2 border rounded-lg">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-600 mb-2">Latence réseau (ms):</label>
+                            <input type="range" id="network-latency" min="0" max="2000" value="200" 
+                                   class="w-full">
+                            <div class="text-xs text-gray-500 mt-1">
+                                <span id="latency-display">200ms</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" id="auto-play" class="rounded">
+                            <label for="auto-play" class="text-sm text-gray-600">Mode automatique</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Événements de jeu -->
+                <div class="bg-white rounded-2xl p-6 shadow-xl">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">📝 Événements</h3>
+                    <div id="game-events" class="space-y-2 max-h-64 overflow-y-auto">
+                        <!-- Événements en temps réel -->
+                    </div>
+                    <button onclick="clearEvents()" 
+                            class="mt-4 w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-3 rounded-lg text-sm transition-colors">
+                        🗑️ Vider les logs
+                    </button>
+                </div>
+
+                <!-- Scénarios de test -->
+                <div class="bg-white rounded-2xl p-6 shadow-xl">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">🧪 Scénarios de Test</h3>
+                    <div class="space-y-2">
+                        <button onclick="runScenario('perfect_predictions')" 
+                                class="w-full bg-green-100 hover:bg-green-200 text-green-800 font-medium py-2 px-3 rounded-lg text-sm transition-colors">
+                            ✅ Prédictions Parfaites
+                        </button>
+                        <button onclick="runScenario('shared_questions')" 
+                                class="w-full bg-yellow-100 hover:bg-yellow-200 text-yellow-800 font-medium py-2 px-3 rounded-lg text-sm transition-colors">
+                            ⚡ Questions Partagées
+                        </button>
+                        <button onclick="runScenario('timeout_scenarios')" 
+                                class="w-full bg-red-100 hover:bg-red-200 text-red-800 font-medium py-2 px-3 rounded-lg text-sm transition-colors">
+                            ⏰ Timeouts & Abandons
+                        </button>
+                        <button onclick="runScenario('network_issues')" 
+                                class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium py-2 px-3 rounded-lg text-sm transition-colors">
+                            📶 Problèmes Réseau
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulation du jeu multijoueur
+        let gameState = null;
+        let eventLog = [];
+
+        // Données de test
+        const testPlayers = [
+            { name: 'Alice', avatar: '😎', color: 'blue' },
+            { name: 'Bob', avatar: '🤓', color: 'green' },
+            { name: 'Charlie', avatar: '😊', color: 'purple' },
+            { name: 'Diana', avatar: '🥳', color: 'pink' },
+            { name: 'Eve', avatar: '😇', color: 'indigo' },
+            { name: 'Frank', avatar: '🤪', color: 'yellow' }
+        ];
+
+        const pyramidData = {
+            "pyramid_1": {
+                "theme": "Sortie ski",
+                "questions": {
+                    "level1": {
+                        "text": "{PLAYER_NAME} part au ski :",
+                        "optionA": { "text": "Fait la fête la veille", "emoji": "🍻" },
+                        "optionB": { "text": "Se couche tôt", "emoji": "😴" }
+                    },
+                    "level2": {
+                        "q1a": {
+                            "text": "Après la fête, {PLAYER_NAME} sur les pistes :",
+                            "optionA": { "text": "Skie prudemment", "emoji": "🐌" },
+                            "optionB": { "text": "Force pour rattraper", "emoji": "🚀" }
+                        },
+                        "q1b": {
+                            "text": "Bien reposé, {PLAYER_NAME} sur les pistes :",
+                            "optionA": { "text": "Skie tranquillement", "emoji": "😌" },
+                            "optionB": { "text": "Repousse ses limites", "emoji": "🔥" }
+                        }
+                    },
+                    "level3": {
+                        "q1aa": {
+                            "text": "Fatigué et prudent, {PLAYER_NAME} voit 'Piste fermée' :",
+                            "optionA": { "text": "Respecte l'interdiction", "emoji": "⛔" },
+                            "optionB": { "text": "Y jette un œil", "emoji": "👀" }
+                        },
+                        "q1ab_q1ba": {
+                            "text": "{PLAYER_NAME} tombe sur les pistes :",
+                            "optionA": { "text": "Se relève fier", "emoji": "💪" },
+                            "optionB": { "text": "Reste au sol", "emoji": "🤕" }
+                        },
+                        "q1bb": {
+                            "text": "En forme et ambitieux, {PLAYER_NAME} en fin de journée :",
+                            "optionA": { "text": "Dernière descente difficile", "emoji": "⛷️" },
+                            "optionB": { "text": "Rentre se reposer", "emoji": "🏠" }
+                        }
+                    }
+                }
+            }
+        };
+
+        // Initialiser une nouvelle partie
+        function initializeGame() {
+            const playerCount = parseInt(document.getElementById('player-count').value);
+            const timerDuration = parseInt(document.getElementById('timer-duration').value);
+
+            gameState = {
+                gameId: 'TEST-' + Math.random().toString(36).substr(2, 6).toUpperCase(),
+                step: 'lobby',
+                players: {},
+                currentTurn: null,
+                round: 1,
+                scores: {},
+                timerDuration: timerDuration
+            };
+
+            // Ajouter les joueurs
+            for (let i = 0; i < playerCount; i++) {
+                const player = testPlayers[i];
+                const playerId = `player_${i + 1}`;
+                
+                gameState.players[playerId] = {
+                    id: playerId,
+                    name: player.name,
+                    avatar: player.avatar,
+                    color: player.color,
+                    isHost: i === 0,
+                    isReady: Math.random() > 0.3, // 70% de chance d'être prêt
+                    totalScore: 0,
+                    answers: {},
+                    predictions: {}
+                };
+            }
+
+            logEvent('🚀 Nouvelle partie créée', `${playerCount} joueurs - ID: ${gameState.gameId}`);
+            updateDisplay();
+        }
+
+        // Simuler un tour complet
+        function simulateRound() {
+            if (!gameState || !Object.keys(gameState.players).length) {
+                alert('Créez d\'abord une partie !');
+                return;
+            }
+
+            const players = Object.values(gameState.players);
+            const activePlayer = players[Math.floor(Math.random() * players.length)];
+
+            // Créer un tour
+            gameState.currentTurn = {
+                activePlayerId: activePlayer.id,
+                activePlayerName: activePlayer.name,
+                currentLevel: 1,
+                timeRemaining: gameState.timerDuration,
+                answers: {},
+                predictions: {}
+            };
+
+            gameState.step = 'playing';
+
+            logEvent('🎯 Nouveau tour', `${activePlayer.name} (${activePlayer.avatar}) joue`);
+
+            // Simuler les réponses du joueur actif
+            simulatePlayerAnswers(activePlayer);
+
+            // Simuler les prédictions des autres joueurs
+            players.filter(p => p.id !== activePlayer.id).forEach(player => {
+                simulatePredictions(player, activePlayer);
+            });
+
+            updateDisplay();
+        }
+
+        // Simuler les réponses d'un joueur
+        function simulatePlayerAnswers(player) {
+            const answers = {
+                level1: Math.random() > 0.5 ? 'A' : 'B',
+                level2: Math.random() > 0.5 ? 'A' : 'B',
+                level3: Math.random() > 0.5 ? 'A' : 'B'
+            };
+
+            gameState.currentTurn.answers = answers;
+            
+            const path = `${answers.level1}→${answers.level2}→${answers.level3}`;
+            logEvent('📝 Réponses joueur', `${player.name}: ${path}`);
+
+            // Simuler le délai de réponse
+            setTimeout(() => {
+                gameState.currentTurn.currentLevel = 2;
+                setTimeout(() => {
+                    gameState.currentTurn.currentLevel = 3;
+                    setTimeout(() => {
+                        finalizeTurn();
+                    }, 1000);
+                }, 1000);
+            }, 1000);
+        }
+
+        // Simuler les prédictions
+        function simulatePredictions(predictor, activePlayer) {
+            const predictions = {
+                level1: Math.random() > 0.5 ? 'A' : 'B',
+                level2: Math.random() > 0.5 ? 'A' : 'B',
+                level3: Math.random() > 0.5 ? 'A' : 'B'
+            };
+
+            gameState.currentTurn.predictions[predictor.id] = {
+                playerId: predictor.id,
+                playerName: predictor.name,
+                predictions: predictions
+            };
+
+            const path = `${predictions.level1}→${predictions.level2}→${predictions.level3}`;
+            logEvent('🔮 Prédiction', `${predictor.name} prédit: ${path}`);
+        }
+
+        // Finaliser un tour et calculer les scores
+        function finalizeTurn() {
+            if (!gameState.currentTurn) return;
+
+            const actualAnswers = gameState.currentTurn.answers;
+            const scores = {};
+
+            // Calculer les scores selon la logique pyramide
+            Object.values(gameState.currentTurn.predictions).forEach(prediction => {
+                const score = calculatePyramidScore(prediction.predictions, actualAnswers);
+                scores[prediction.playerId] = score;
+                
+                gameState.players[prediction.playerId].totalScore += score.total;
+                
+                logEvent('🏆 Score calculé', `${prediction.playerName}: ${score.total}pts (${score.correct}/3 + ${score.bonus ? 'bonus' : 'pas de bonus'})`);
+            });
+
+            gameState.currentTurn.finalScores = scores;
+            gameState.step = 'results';
+            
+            updateDisplay();
+        }
+
+        // Calculer le score selon la logique pyramide
+        function calculatePyramidScore(predictions, actualAnswers) {
+            const details = { level1: false, level2: false, level3: false };
+            
+            // Niveau 1
+            details.level1 = predictions.level1 === actualAnswers.level1;
+            
+            // Niveau 2 (seulement si niveau 1 correct)
+            if (details.level1) {
+                details.level2 = predictions.level2 === actualAnswers.level2;
+            }
+            
+            // Niveau 3 (seulement si 1 ET 2 corrects OU question partagée)
+            if (details.level1 && details.level2) {
+                details.level3 = predictions.level3 === actualAnswers.level3;
+            } else {
+                // Exception pour question partagée A→B ↔ B→A
+                const actualPath = `${actualAnswers.level1}→${actualAnswers.level2}`;
+                const predictedPath = `${predictions.level1}→${predictions.level2}`;
+                
+                if (['A→B', 'B→A'].includes(actualPath) && 
+                    ['A→B', 'B→A'].includes(predictedPath)) {
+                    details.level3 = predictions.level3 === actualAnswers.level3;
+                }
+            }
+            
+            const correct = Object.values(details).filter(Boolean).length;
+            const bonus = correct === 3 ? 1 : 0;
+            
+            return {
+                correct,
+                bonus,
+                total: correct + bonus,
+                details
+            };
+        }
+
+        // Tests spécialisés de scoring
+        function runScoringTest() {
+            const testCases = [
+                {
+                    name: "Même chemin parfait",
+                    actual: { level1: 'A', level2: 'A', level3: 'A' },
+                    predicted: { level1: 'A', level2: 'A', level3: 'A' },
+                    expected: 4
+                },
+                {
+                    name: "Niveau 1 différent",
+                    actual: { level1: 'A', level2: 'A', level3: 'A' },
+                    predicted: { level1: 'B', level2: 'A', level3: 'A' },
+                    expected: 1
+                },
+                {
+                    name: "Question partagée A→B vs B→A",
+                    actual: { level1: 'A', level2: 'B', level3: 'A' },
+                    predicted: { level1: 'B', level2: 'A', level3: 'A' },
+                    expected: 1
+                },
+                {
+                    name: "Chemins complètement différents",
+                    actual: { level1: 'A', level2: 'A', level3: 'A' },
+                    predicted: { level1: 'B', level2: 'B', level3: 'B' },
+                    expected: 0
+                }
+            ];
+
+            let html = '<div class="space-y-3">';
+            
+            testCases.forEach(testCase => {
+                const result = calculatePyramidScore(testCase.predicted, testCase.actual);
+                const isCorrect = result.total === testCase.expected;
+                
+                html += `
+                    <div class="p-3 rounded-lg ${isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border">
+                        <div class="font-medium text-sm ${isCorrect ? 'text-green-800' : 'text-red-800'}">${testCase.name}</div>
+                        <div class="text-xs mt-1 space-y-1">
+                            <div>Réel: ${testCase.actual.level1}→${testCase.actual.level2}→${testCase.actual.level3}</div>
+                            <div>Prédit: ${testCase.predicted.level1}→${testCase.predicted.level2}→${testCase.predicted.level3}</div>
+                            <div>Score: ${result.total}/${testCase.expected} ${isCorrect ? '✅' : '❌'}</div>
+                            <div>Détails: ${Object.entries(result.details).map(([level, correct]) => 
+                                `${level}=${correct ? '✓' : '✗'}`).join(', ')}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            document.getElementById('scoring-simulation').innerHTML = html;
+            
+            logEvent('🧮 Test de scoring', `${testCases.length} cas testés`);
+        }
+
+        // Ajouter un joueur aléatoire
+        function addRandomPlayer() {
+            if (!gameState) {
+                alert('Créez d\'abord une partie !');
+                return;
+            }
+
+            const currentCount = Object.keys(gameState.players).length;
+            if (currentCount >= testPlayers.length) {
+                alert('Maximum de joueurs atteint !');
+                return;
+            }
+
+            const player = testPlayers[currentCount];
+            const playerId = `player_${currentCount + 1}`;
+            
+            gameState.players[playerId] = {
+                id: playerId,
+                name: player.name,
+                avatar: player.avatar,
+                color: player.color,
+                isHost: false,
+                isReady: Math.random() > 0.5,
+                totalScore: 0,
+                answers: {},
+                predictions: {}
+            };
+
+            logEvent('👤 Joueur ajouté', `${player.name} a rejoint la partie`);
+            updateDisplay();
+        }
+
+        // Valider l'état du jeu
+        function validateGame() {
+            if (!gameState) {
+                alert('Aucune partie en cours !');
+                return;
+            }
+
+            const issues = [];
+            const warnings = [];
+
+            // Vérifications de base
+            if (!gameState.gameId) issues.push('Game ID manquant');
+            if (Object.keys(gameState.players).length === 0) issues.push('Aucun joueur');
+
+            // Vérifier l'host
+            const host = Object.values(gameState.players).find(p => p.isHost);
+            if (!host) issues.push('Aucun host défini');
+
+            // Vérifier le tour actuel
+            if (gameState.currentTurn) {
+                if (!gameState.players[gameState.currentTurn.activePlayerId]) {
+                    issues.push('Joueur actif introuvable');
+                }
+                if (gameState.currentTurn.timeRemaining < 0) {
+                    warnings.push('Temps négatif');
+                }
+            }
+
+            const status = issues.length === 0 ? 'Valide' : 'Erreurs détectées';
+            logEvent('🔍 Validation', `${status} - ${issues.length} erreurs, ${warnings.length} avertissements`);
+
+            if (issues.length > 0 || warnings.length > 0) {
+                console.group('🔍 Rapport de validation');
+                if (issues.length > 0) {
+                    console.error('Erreurs:', issues);
+                }
+                if (warnings.length > 0) {
+                    console.warn('Avertissements:', warnings);
+                }
+                console.groupEnd();
+            }
+        }
+
+        // Exécuter des scénarios de test
+        function runScenario(scenario) {
+            switch (scenario) {
+                case 'perfect_predictions':
+                    logEvent('🧪 Scénario', 'Test prédictions parfaites');
+                    // Tous les joueurs prédisent parfaitement
+                    if (gameState?.currentTurn) {
+                        Object.values(gameState.players).forEach(player => {
+                            if (player.id !== gameState.currentTurn.activePlayerId) {
+                                gameState.currentTurn.predictions[player.id] = {
+                                    playerId: player.id,
+                                    playerName: player.name,
+                                    predictions: gameState.currentTurn.answers
+                                };
+                            }
+                        });
+                        finalizeTurn();
+                    }
+                    break;
+                    
+                case 'shared_questions':
+                    logEvent('🧪 Scénario', 'Test questions partagées A→B vs B→A');
+                    // Force des chemins qui utilisent la question partagée
+                    if (gameState?.currentTurn) {
+                        gameState.currentTurn.answers = { level1: 'A', level2: 'B', level3: 'A' };
+                        Object.values(gameState.players).forEach((player, i) => {
+                            if (player.id !== gameState.currentTurn.activePlayerId) {
+                                // Alternance entre A→B et B→A
+                                const predictions = i % 2 === 0 
+                                    ? { level1: 'A', level2: 'B', level3: 'A' }  // Même chemin
+                                    : { level1: 'B', level2: 'A', level3: 'A' }; // Question partagée
+                                
+                                gameState.currentTurn.predictions[player.id] = {
+                                    playerId: player.id,
+                                    playerName: player.name,
+                                    predictions: predictions
+                                };
+                            }
+                        });
+                        finalizeTurn();
+                    }
+                    break;
+                    
+                case 'timeout_scenarios':
+                    logEvent('🧪 Scénario', 'Test timeouts et abandons');
+                    // Simuler des timeouts
+                    if (gameState?.currentTurn) {
+                        gameState.currentTurn.timeRemaining = 0;
+                        // Réponses automatiques aléatoires
+                        gameState.currentTurn.answers = {
+                            level1: Math.random() > 0.5 ? 'A' : 'B',
+                            level2: Math.random() > 0.5 ? 'A' : 'B',
+                            level3: Math.random() > 0.5 ? 'A' : 'B'
+                        };
+                        logEvent('⏰ Timeout', 'Réponses automatiques générées');
+                        finalizeTurn();
+                    }
+                    break;
+                    
+                case 'network_issues':
+                    logEvent('🧪 Scénario', 'Simulation problèmes réseau');
+                    // Simuler des déconnexions
+                    if (gameState?.players) {
+                        const players = Object.values(gameState.players);
+                        const disconnectedPlayer = players[Math.floor(Math.random() * players.length)];
+                        
+                        setTimeout(() => {
+                            logEvent('📶 Déconnexion', `${disconnectedPlayer.name} s'est déconnecté`);
+                            disconnectedPlayer.isReady = false;
+                            updateDisplay();
+                            
+                            // Reconnexion après 3 secondes
+                            setTimeout(() => {
+                                logEvent('📶 Reconnexion', `${disconnectedPlayer.name} s'est reconnecté`);
+                                disconnectedPlayer.isReady = true;
+                                updateDisplay();
+                            }, 3000);
+                        }, 1000);
+                    }
+                    break;
+            }
+        }
+
+        // Logger un événement
+        function logEvent(type, message) {
+            const timestamp = new Date().toLocaleTimeString();
+            eventLog.unshift({ timestamp, type, message });
+            
+            // Garder seulement les 50 derniers événements
+            if (eventLog.length > 50) {
+                eventLog = eventLog.slice(0, 50);
+            }
+            
+            updateEventDisplay();
+        }
+
+        // Vider les événements
+        function clearEvents() {
+            eventLog = [];
+            updateEventDisplay();
+        }
+
+        // Mettre à jour l'affichage des événements
+        function updateEventDisplay() {
+            const container = document.getElementById('game-events');
+            container.innerHTML = eventLog.map(event => `
+                <div class="game-event text-xs p-2 bg-gray-50 rounded border-l-2 border-blue-400">
+                    <div class="font-medium text-gray-800">${event.type}</div>
+                    <div class="text-gray-600">${event.message}</div>
+                    <div class="text-gray-400 text-xs">${event.timestamp}</div>
+                </div>
+            `).join('');
+        }
+
+        // Mettre à jour l'affichage principal
+        function updateDisplay() {
+            updatePlayersList();
+            updateCurrentTurn();
+        }
+
+        // Mettre à jour la liste des joueurs
+        function updatePlayersList() {
+            const container = document.getElementById('players-list');
+            
+            if (!gameState || !Object.keys(gameState.players).length) {
+                container.innerHTML = '<div class="text-gray-500 italic">Aucun joueur</div>';
+                return;
+            }
+
+            const players = Object.values(gameState.players);
+            container.innerHTML = players.map(player => `
+                <div class="flex items-center justify-between p-3 bg-${player.color}-50 border border-${player.color}-200 rounded-lg">
+                    <div class="flex items-center space-x-3">
+                        <div class="text-2xl">${player.avatar}</div>
+                        <div>
+                            <div class="font-medium text-gray-800">
+                                ${player.name} ${player.isHost ? '👑' : ''}
+                            </div>
+                            <div class="text-sm text-gray-600">
+                                Score: ${player.totalScore}pts
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-sm font-medium ${player.isReady ? 'text-green-600' : 'text-red-600'}">
+                            ${player.isReady ? '✅ Prêt' : '⏳ En attente'}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Mettre à jour le tour actuel
+        function updateCurrentTurn() {
+            const container = document.getElementById('current-turn');
+            
+            if (!gameState?.currentTurn) {
+                container.innerHTML = '<div class="text-gray-500 italic">Aucun tour en cours</div>';
+                return;
+            }
+
+            const turn = gameState.currentTurn;
+            const activePlayer = gameState.players[turn.activePlayerId];
+            
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="text-3xl">${activePlayer.avatar}</div>
+                            <div>
+                                <div class="font-bold text-lg text-gray-800">${activePlayer.name}</div>
+                                <div class="text-sm text-gray-600">Joueur actif</div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold text-blue-600">${turn.timeRemaining}s</div>
+                            <div class="text-sm text-gray-600">Niveau ${turn.currentLevel}/3</div>
+                        </div>
+                    </div>
+                    
+                    ${turn.answers ? `
+                        <div class="bg-blue-50 p-3 rounded-lg">
+                            <div class="font-medium text-blue-800 mb-2">Réponses du joueur:</div>
+                            <div class="text-sm text-blue-700">
+                                ${Object.entries(turn.answers).map(([level, answer]) => 
+                                    `${level}: ${answer}`).join(' → ')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${Object.keys(turn.predictions).length > 0 ? `
+                        <div class="bg-purple-50 p-3 rounded-lg">
+                            <div class="font-medium text-purple-800 mb-2">Prédictions reçues:</div>
+                            <div class="text-sm text-purple-700">
+                                ${Object.keys(turn.predictions).length}/${Object.keys(gameState.players).length - 1} joueurs
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${turn.finalScores ? `
+                        <div class="bg-green-50 p-3 rounded-lg">
+                            <div class="font-medium text-green-800 mb-2">Scores finaux:</div>
+                            <div class="space-y-1">
+                                ${Object.entries(turn.finalScores).map(([playerId, score]) => `
+                                    <div class="text-sm text-green-700">
+                                        ${gameState.players[playerId].name}: ${score.total}pts
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Gestionnaire de changement de latence
+        document.getElementById('network-latency').addEventListener('input', function(e) {
+            document.getElementById('latency-display').textContent = e.target.value + 'ms';
+        });
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            logEvent('🎮 Simulateur', 'Simulateur multijoueur initialisé');
+            
+            console.log(`
+🎮 SIMULATEUR MULTIJOUEUR
+========================
+
+Fonctionnalités disponibles:
+✅ Simulation de parties avec faux joueurs
+✅ Test du système de scoring pyramide
+✅ Scénarios de test automatisés
+✅ Validation d'états de jeu
+✅ Simulation de problèmes réseau
+
+Utilisation:
+1. Créez une nouvelle partie
+2. Simulez des tours
+3. Testez les différents scénarios
+4. Vérifiez les logs d'événements
+
+Idéal pour tester sans avoir besoin de vrais joueurs !
+            `);
+        });
+    </script>
+</body>
+</html>

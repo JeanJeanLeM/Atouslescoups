@@ -1,0 +1,33 @@
+{
+  "name": "A tous les Coups",
+  "short_name": "ATLC",
+  "description": "Jeu de prédiction et de dilemmes - Devinez les réponses de vos amis !",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FEF6EC",
+  "theme_color": "#ff6b9d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable any"
+    }
+  ],
+  "categories": ["games", "entertainment", "social"],
+  "lang": "fr"
+}
+
+

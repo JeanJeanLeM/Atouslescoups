@@ -1,0 +1,336 @@
+{
+  "pyramids": [
+    {
+      "id": "pyramid_1",
+      "theme": "Sortie ski",
+      "difficulty": "facile",
+      "questions": {
+        "level1": {
+          "id": "q1",
+          "text": "{PLAYER_NAME} part au ski :",
+          "optionA": {
+            "text": "Fait la fête la veille",
+            "emoji": "🍻"
+          },
+          "optionB": {
+            "text": "Se couche tôt pour être en forme",
+            "emoji": "😴"
+          }
+        },
+        "level2": {
+          "q1a": {
+            "id": "q1a",
+            "text": "Après avoir fait la fête, {PLAYER_NAME} sur les pistes :",
+            "optionA": {
+              "text": "Skie prudemment malgré la fatigue",
+              "emoji": "🐌"
+            },
+            "optionB": {
+              "text": "Force pour rattraper le temps perdu",
+              "emoji": "🚀"
+            }
+          },
+          "q1b": {
+            "id": "q1b",
+            "text": "Bien reposé, {PLAYER_NAME} sur les pistes :",
+            "optionA": {
+              "text": "Skie tranquillement pour profiter",
+              "emoji": "😌"
+            },
+            "optionB": {
+              "text": "En profite pour repousser ses limites",
+              "emoji": "🔥"
+            }
+          }
+        },
+        "level3": {
+          "q1aa": {
+            "id": "q1aa",
+            "text": "Fatigué et prudent, {PLAYER_NAME} voit un panneau 'Piste fermée' :",
+            "optionA": {
+              "text": "Respecte l'interdiction",
+              "emoji": "⛔"
+            },
+            "optionB": {
+              "text": "Y jette un œil rapidement",
+              "emoji": "👀"
+            }
+          },
+          "q1ab_q1ba": {
+            "id": "q1ab_q1ba",
+            "text": "{PLAYER_NAME} tombe sur les pistes :",
+            "optionA": {
+              "text": "Se relève immédiatement, fier",
+              "emoji": "💪"
+            },
+            "optionB": {
+              "text": "Reste au sol quelques secondes",
+              "emoji": "🤕"
+            }
+          },
+          "q1bb": {
+            "id": "q1bb",
+            "text": "En forme et ambitieux, {PLAYER_NAME} en fin de journée :",
+            "optionA": {
+              "text": "Fait une dernière descente difficile",
+              "emoji": "⛷️"
+            },
+            "optionB": {
+              "text": "Rentre se reposer pour demain",
+              "emoji": "🏠"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "pyramid_2",
+      "theme": "Rendez-vous",
+      "difficulty": "facile",
+      "questions": {
+        "level1": {
+          "id": "q1",
+          "text": "{PLAYER_NAME} a un premier rendez-vous :",
+          "optionA": {
+            "text": "Arrive 15 minutes en avance",
+            "emoji": "⏰"
+          },
+          "optionB": {
+            "text": "Arrive pile à l'heure",
+            "emoji": "🎯"
+          }
+        },
+        "level2": {
+          "q1a": {
+            "id": "q1a",
+            "text": "En avance, {PLAYER_NAME} attend en :",
+            "optionA": {
+              "text": "Révisant ce qu'il va dire",
+              "emoji": "📝"
+            },
+            "optionB": {
+              "text": "Regardant son téléphone",
+              "emoji": "📱"
+            }
+          },
+          "q1b": {
+            "id": "q1b",
+            "text": "À l'heure pile, {PLAYER_NAME} :",
+            "optionA": {
+              "text": "Se présente directement",
+              "emoji": "🤝"
+            },
+            "optionB": {
+              "text": "Observe d'abord l'autre personne",
+              "emoji": "👁️"
+            }
+          }
+        },
+        "level3": {
+          "q1aa": {
+            "id": "q1aa",
+            "text": "Préparé et en avance, {PLAYER_NAME} lors des silences :",
+            "optionA": {
+              "text": "Lance un nouveau sujet immédiatement",
+              "emoji": "💬"
+            },
+            "optionB": {
+              "text": "Laisse le silence quelques secondes",
+              "emoji": "🤐"
+            }
+          },
+          "q1ab_q1ba": {
+            "id": "q1ab_q1ba",
+            "text": "{PLAYER_NAME} doit choisir le lieu du prochain rendez-vous :",
+            "optionA": {
+              "text": "Propose quelque chose d'original",
+              "emoji": "🎭"
+            },
+            "optionB": {
+              "text": "Opte pour un classique sûr",
+              "emoji": "☕"
+            }
+          },
+          "q1bb": {
+            "id": "q1bb",
+            "text": "Ponctuel et observateur, {PLAYER_NAME} en fin de soirée :",
+            "optionA": {
+              "text": "Propose de raccompagner l'autre",
+              "emoji": "🚗"
+            },
+            "optionB": {
+              "text": "Prend congé poliment",
+              "emoji": "👋"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "pyramid_3",
+      "theme": "Argent trouvé",
+      "difficulty": "facile",
+      "questions": {
+        "level1": {
+          "id": "q1",
+          "text": "{PLAYER_NAME} trouve 100€ par terre :",
+          "optionA": {
+            "text": "Regarde autour pour voir s'il y a quelqu'un",
+            "emoji": "👀"
+          },
+          "optionB": {
+            "text": "Ramasse discrètement l'argent",
+            "emoji": "🤫"
+          }
+        },
+        "level2": {
+          "q1a": {
+            "id": "q1a",
+            "text": "Après avoir regardé autour, {PLAYER_NAME} :",
+            "optionA": {
+              "text": "Demande à voix haute si c'est à quelqu'un",
+              "emoji": "📢"
+            },
+            "optionB": {
+              "text": "Cherche une pièce d'identité avec l'argent",
+              "emoji": "🔍"
+            }
+          },
+          "q1b": {
+            "id": "q1b",
+            "text": "Après avoir ramassé discrètement, {PLAYER_NAME} :",
+            "optionA": {
+              "text": "Va le déposer au commissariat",
+              "emoji": "🏛️"
+            },
+            "optionB": {
+              "text": "Le garde en se disant qu'il le mérite",
+              "emoji": "💰"
+            }
+          }
+        },
+        "level3": {
+          "q1aa": {
+            "id": "q1aa",
+            "text": "Ayant cherché le propriétaire publiquement, {PLAYER_NAME} si personne ne répond :",
+            "optionA": {
+              "text": "L'amène quand même aux autorités",
+              "emoji": "👮‍♂️"
+            },
+            "optionB": {
+              "text": "Se dit qu'il a fait son possible et le garde",
+              "emoji": "🤷‍♂️"
+            }
+          },
+          "q1ab_q1ba": {
+            "id": "q1ab_q1ba",
+            "text": "{PLAYER_NAME} se retrouve avec cet argent chez lui le soir :",
+            "optionA": {
+              "text": "En parle à ses proches",
+              "emoji": "🗣️"
+            },
+            "optionB": {
+              "text": "Garde l'histoire pour lui",
+              "emoji": "🤐"
+            }
+          },
+          "q1bb": {
+            "id": "q1bb",
+            "text": "Ayant décidé de garder l'argent, {PLAYER_NAME} :",
+            "optionA": {
+              "text": "L'utilise pour se faire plaisir",
+              "emoji": "🛍️"
+            },
+            "optionB": {
+              "text": "Le met de côté par précaution",
+              "emoji": "🏦"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "pyramid_4",
+      "theme": "Nouvel emploi",
+      "difficulty": "facile",
+      "questions": {
+        "level1": {
+          "id": "q1",
+          "text": "{PLAYER_NAME} commence un nouveau travail :",
+          "optionA": {
+            "text": "Se présente à tous ses collègues",
+            "emoji": "👋"
+          },
+          "optionB": {
+            "text": "Attend qu'on vienne lui parler",
+            "emoji": "🤐"
+          }
+        },
+        "level2": {
+          "q1a": {
+            "id": "q1a",
+            "text": "Sociable dès le premier jour, {PLAYER_NAME} à la pause déjeuner :",
+            "optionA": {
+              "text": "Propose d'organiser un pot de bienvenue",
+              "emoji": "🥳"
+            },
+            "optionB": {
+              "text": "Demande des conseils sur l'entreprise",
+              "emoji": "💭"
+            }
+          },
+          "q1b": {
+            "id": "q1b",
+            "text": "Plus discret, {PLAYER_NAME} quand on lui donne du travail :",
+            "optionA": {
+              "text": "Pose beaucoup de questions pour bien faire",
+              "emoji": "❓"
+            },
+            "optionB": {
+              "text": "Essaie de se débrouiller tout seul",
+              "emoji": "🤔"
+            }
+          }
+        },
+        "level3": {
+          "q1aa": {
+            "id": "q1aa",
+            "text": "Sociable et organisateur, {PLAYER_NAME} après une semaine :",
+            "optionA": {
+              "text": "Propose des améliorations qu'il a remarquées",
+              "emoji": "💡"
+            },
+            "optionB": {
+              "text": "Continue d'apprendre avant de suggérer",
+              "emoji": "📚"
+            }
+          },
+          "q1ab_q1ba": {
+            "id": "q1ab_q1ba",
+            "text": "{PLAYER_NAME} fait une erreur dans son travail :",
+            "optionA": {
+              "text": "L'assume immédiatement auprès de son chef",
+              "emoji": "🙋‍♂️"
+            },
+            "optionB": {
+              "text": "Essaie discrètement de la corriger d'abord",
+              "emoji": "🔧"
+            }
+          },
+          "q1bb": {
+            "id": "q1bb",
+            "text": "Discret et autonome, {PLAYER_NAME} quand il maîtrise mieux :",
+            "optionA": {
+              "text": "Commence à partager ses méthodes",
+              "emoji": "🤝"
+            },
+            "optionB": {
+              "text": "Reste concentré sur son travail personnel",
+              "emoji": "💼"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
